@@ -1,0 +1,9 @@
+
+venv/
+email_env/
+__pycache__/
+*.pyc
+.git/
+.vscode/
+.env
+.pytest_cache/
