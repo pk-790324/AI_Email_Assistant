@@ -7,13 +7,29 @@ from sqlalchemy import text
 from app.config import APP_NAME
 from app.database import Base, engine
 from app import models
-from app.redis_client import check_redis_connection
+from app.redis_client import REDIS_URL, check_redis_connection
 from app.api.email_routes import router as email_router
-
+from langgraph.checkpoint.redis import RedisSaver
+from app.config import APP_NAME
+from app.agents.email_graph import build_email_graph
+from app.api.gmail_routes import router as gmail_router
+from app.api.auth_routes import router as auth_router
+from app.services.encryption_service import encrypt_token
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
     Base.metadata.create_all(bind=engine)
-    yield
+
+    with RedisSaver.from_conn_string(REDIS_URL) as checkpointer:
+
+        # Initialize Redis checkpoint indexes
+        checkpointer.setup()
+
+        # Compile graph with Redis persistence
+        app.state.email_graph = build_email_graph(checkpointer)
+
+        yield
+
 
 
 app = FastAPI(
@@ -25,7 +41,14 @@ app = FastAPI(
 
 
 app.include_router(email_router)
-
+app.include_router(
+    gmail_router,
+    prefix="/api"
+)
+app.include_router(
+    auth_router,
+    prefix="/api"
+)
 @app.get("/")
 def home():
     return {

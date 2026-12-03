@@ -5,7 +5,7 @@ import redis
 # 1. Read Redis connection URL
 REDIS_URL = os.getenv(
     "REDIS_URL",
-    "redis://redis:6379/0"
+    f"redis://localhost:{os.getenv('REDIS_PORT', '6380')}/0"
 )
 
 # 2. Create Redis client

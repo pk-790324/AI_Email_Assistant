@@ -5,11 +5,21 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "cryptography>=51.0.0",
+    "email-validator>=2.4.0",
     "fastapi==0.140.9",
+    "google-api-python-client>=2.202.0",
+    "google-auth>=2.63.2",
+    "google-auth-httplib2>=0.4.4",
+    "google-auth-oauthlib>=1.5.0",
     "gradio==6.32.0",
     "groq==1.7.0",
+    "langgraph>=1.2.25",
+    "langgraph-checkpoint-redis>=0.6.0",
     "psycopg==3.3.9",
     "psycopg-binary==3.3.9",
+    "pwdlib[argon2]>=0.4.2",
+    "pyjwt>=2.15.1",
     "python-dotenv==1.2.2",
     "redis==8.2.0",
     "sqlalchemy==2.0.51",

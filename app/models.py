@@ -1,7 +1,16 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Text,
+    DateTime,
+    ForeignKey,
+    UniqueConstraint,
+    func
+)
 
 from app.database import Base
 
@@ -10,12 +19,14 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    full_name = Column(String(100), nullable=False)
-    email = Column(String(255), unique=True, nullable=False, index=True)
-    created_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc)
-    )
+
+    full_name = Column(String(150), nullable=False)
+
+    email = Column(String(255), unique=True, index=True, nullable=False)
+
+    password_hash = Column(String(255), nullable=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class EmailDraft(Base):
@@ -45,4 +56,62 @@ class EmailHistory(Base):
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc)
+    )
+
+
+
+
+
+class GmailAccount(Base):
+    __tablename__ = "gmail_accounts"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "email_address",
+            name="uq_user_gmail_account"
+        ),
+    )
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    # Which application user owns this Gmail account?
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    # Connected Google email address
+    email_address = Column(
+        String(255),
+        nullable=False
+    )
+
+    # Encrypted refresh token
+    encrypted_refresh_token = Column(
+        Text,
+        nullable=False
+    )
+
+    # Granted OAuth scopes
+    scopes = Column(
+        Text,
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now()
     )

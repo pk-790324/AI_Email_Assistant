@@ -1,6 +1,4 @@
-
 from sqlalchemy.orm import Session
-
 from app.models import EmailDraft
 from app.schemas.email_schema import EmailDraftCreate
 
@@ -41,6 +39,9 @@ def update_draft(db: Session, draft_id: int, draft_data: EmailDraftCreate):
 
     if draft is None:
         return None
+    
+    if draft.status != "draft":
+        raise ValueError("Only drafts awaiting review can be edited")
 
     draft.recipient = draft_data.recipient
     draft.subject = draft_data.subject
@@ -64,3 +65,42 @@ def delete_draft(db: Session, draft_id: int):
     db.commit()
 
     return True
+
+
+
+
+
+def approve_draft(db: Session, draft_id: int):
+
+    draft = get_draft_by_id(db, draft_id)
+
+    if draft is None:
+        return None
+
+    if draft.status != "draft":
+        raise ValueError("Only drafts awaiting review can be approved")
+
+    draft.status = "approved"
+
+    db.commit()
+    db.refresh(draft)
+
+    return draft
+
+
+def reject_draft(db: Session, draft_id: int):
+
+    draft = get_draft_by_id(db, draft_id)
+
+    if draft is None:
+        return None
+
+    if draft.status != "draft":
+        raise ValueError("Only drafts awaiting review can be rejected")
+
+    draft.status = "rejected"
+
+    db.commit()
+    db.refresh(draft)
+
+    return draft

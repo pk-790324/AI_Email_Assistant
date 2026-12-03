@@ -10,8 +10,8 @@ class EmailDraftCreate(BaseModel):
 
 
 class EmailInstruction(BaseModel):
-    instruction: str = Field(..., min_length=1)
-
+    instruction: str = Field(..., min_length=2)
+    conversation_id: str | None = None
 
 class EmailDraftResponse(BaseModel):
     id: int
@@ -33,11 +33,12 @@ class GeneratedEmail(BaseModel):
     subject: str = ""
     body: str = ""
     tone: str = "professional"
-    missing_information: list[str] = []
+    missing_information: list[str] = Field(default_factory=list)
 
 
 class EmailGenerationResponse(BaseModel):
     status: str
     message: str
+    conversation_id: str | None = None
     draft: EmailDraftResponse | None = None
-    missing_information: list[str] = []
+    missing_information: list[str] = Field(default_factory=list)

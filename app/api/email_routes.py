@@ -1,7 +1,10 @@
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+import uuid
 import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
+
 from app.database import get_db
 from app.schemas.email_schema import (
     EmailDraftCreate,
@@ -11,7 +14,6 @@ from app.schemas.email_schema import (
     EmailGenerationResponse,
 )
 from app.services import draft_service
-
 from app.services.ai_email_service import generate_email
 
 router = APIRouter(
@@ -81,49 +83,138 @@ def delete_email_draft(
 )
 def generate_email_draft(
     request: EmailInstruction,
+    http_request: Request,
     db: Session = Depends(get_db)
 ):
+
+    conversation_id = request.conversation_id or str(uuid.uuid4())
+
+    config = {
+        "configurable": {
+            "thread_id": conversation_id
+        }
+    }
+
     try:
-        ai_result = generate_email(request.instruction)
-        generated = GeneratedEmail.model_validate(ai_result)
+
+        graph = http_request.app.state.email_graph
+
+        if request.conversation_id:
+            initial_state = {
+                "instruction": request.instruction,
+                "conversation_history": [request.instruction]
+            }
+        else:
+            initial_state = {
+                "instruction": request.instruction,
+                "conversation_history": [request.instruction],
+                "generated_email": {},
+                "missing_information": [],
+                "status": ""
+            }
+
+        result = graph.invoke(
+            initial_state,
+            config=config
+        )
+
+        if result["status"] == "needs_clarification":
+
+            return EmailGenerationResponse(
+                status="needs_clarification",
+                message="Please provide the missing information.",
+                conversation_id=conversation_id,
+                missing_information=result["missing_information"]
+            )
+
+        generated = result["generated_email"]
+
+        draft_data = EmailDraftCreate(
+            recipient=generated["recipient"],
+            subject=generated["subject"],
+            body=generated["body"],
+            tone=generated.get("tone", "professional")
+        )
+
+        saved_draft = draft_service.create_draft(
+            db,
+            draft_data
+        )
+
+        return EmailGenerationResponse(
+            status="draft_created",
+            message="Email generated and saved successfully.",
+            conversation_id=conversation_id,
+            draft=saved_draft,
+            missing_information=[]
+        )
 
     except Exception:
-        logging.exception("AI email generation failed")
+
+        logging.exception("Email generation failed")
+
         raise HTTPException(
             status_code=502,
-            detail="Unable to generate email. Check the AI service logs."
+            detail="Email generation failed."
         )
 
-    missing = list(generated.missing_information)
 
-    if not generated.recipient:
-        missing.append("Recipient email address")
 
-    if not generated.subject:
-        missing.append("Email subject")
 
-    if not generated.body:
-        missing.append("Email content")
 
-    if missing:
-        return EmailGenerationResponse(
-            status="needs_clarification",
-            message="Please provide the missing information.",
-            missing_information=list(dict.fromkeys(missing))
+@router.post("/draft/{draft_id}/approve")
+def approve_email_draft(
+    draft_id: int,
+    db: Session = Depends(get_db)
+):
+
+    try:
+        draft = draft_service.approve_draft(db, draft_id)
+
+        if draft is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Draft not found"
+            )
+
+        return {
+            "status": draft.status,
+            "message": "Email draft approved successfully.",
+            "draft_id": draft.id,
+            "recipient": draft.recipient,
+            "subject": draft.subject
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
         )
 
-    draft_data = EmailDraftCreate(
-        recipient=generated.recipient,
-        subject=generated.subject,
-        body=generated.body,
-        tone=generated.tone
-    )
 
-    saved_draft = draft_service.create_draft(db, draft_data)
+@router.post("/draft/{draft_id}/reject")
+def reject_email_draft(
+    draft_id: int,
+    db: Session = Depends(get_db)
+):
 
-    return EmailGenerationResponse(
-        status="draft_created",
-        message="AI-generated email draft saved successfully.",
-        draft=saved_draft,
-        missing_information=[]
-    )
+    try:
+        draft = draft_service.reject_draft(db, draft_id)
+
+        if draft is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Draft not found"
+            )
+
+        return {
+            "status": draft.status,
+            "message": "Email draft rejected successfully.",
+            "draft_id": draft.id
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        )
