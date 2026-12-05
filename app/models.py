@@ -115,3 +115,48 @@ class GmailAccount(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+
+
+
+class SentEmail(Base):
+    __tablename__ = "sent_emails"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    gmail_account_id = Column(
+        Integer,
+        ForeignKey("gmail_accounts.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    draft_id = Column(
+        Integer,
+        ForeignKey("email_drafts.id"),
+        nullable=False
+    )
+
+    recipient = Column(String(255), nullable=False)
+    subject = Column(String(500), nullable=False)
+    body = Column(Text, nullable=False)
+
+    gmail_message_id = Column(String(255), nullable=False)
+    gmail_thread_id = Column(String(255), nullable=True)
+
+    status = Column(
+        String(30),
+        nullable=False,
+        default="sent"
+    )
+
+    sent_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )

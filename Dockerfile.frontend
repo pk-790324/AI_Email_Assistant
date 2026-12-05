@@ -19,6 +19,7 @@ EXPOSE 7860
 
 # Bind to all interfaces inside the container.
 ENV GRADIO_SERVER_NAME=0.0.0.0
+ENV GRADIO_SERVER_PORT=7860
 
 # 7. Start Gradio
 CMD ["python", "-m", "frontend.app"]

@@ -26,6 +26,7 @@ from app.services.google_oauth_service import (
 
 from app.services.encryption_service import encrypt_token
 from app.services.gmail_service import get_gmail_service
+from app.schemas.gmail_schema import GmailAccountResponse
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,22 @@ router = APIRouter(
     prefix="/gmail",
     tags=["Gmail OAuth"]
 )
+
+
+@router.get(
+    "/accounts",
+    response_model=list[GmailAccountResponse]
+)
+def list_gmail_accounts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    return (
+        db.query(GmailAccount)
+        .filter(GmailAccount.user_id == current_user.id)
+        .order_by(GmailAccount.id)
+        .all()
+    )
 
 
 # -------------------------

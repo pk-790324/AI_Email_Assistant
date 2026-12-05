@@ -12,6 +12,7 @@ class EmailDraftCreate(BaseModel):
 class EmailInstruction(BaseModel):
     instruction: str = Field(..., min_length=2)
     conversation_id: str | None = None
+    draft_id: int | None = Field(default=None, gt=0)
 
 class EmailDraftResponse(BaseModel):
     id: int

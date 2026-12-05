@@ -29,7 +29,7 @@ services:
     ports:
       - "7860:7860"
     environment:
-      API_URL: http://backend:8000/api/email/instruction
+      API_BASE_URL: http://backend:8000
     depends_on:
       - backend
     restart: unless-stopped
