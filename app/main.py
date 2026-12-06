@@ -72,12 +72,13 @@ app.include_router(
     auth_router,
     prefix="/api"
 )
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def home():
-    return {
-        "message": "Welcome to AI Email Assistant!",
-        "status": "running"
-    }
+    file_path = LEGAL_DIR / "home.html"
+
+    return HTMLResponse(
+        content=file_path.read_text(encoding="utf-8")
+    )
 
 
 @app.get("/health")
