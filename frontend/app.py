@@ -790,7 +790,7 @@ def refresh_gmail_accounts(token: str | None):
             value=None
         )
 
-        return update, update, message, accounts
+        return update, update, message, accounts, ""
 
     except APIError as error:
 
@@ -799,7 +799,7 @@ def refresh_gmail_accounts(token: str | None):
             value=None
         )
 
-        return empty, empty, str(error), []
+        return empty, empty, str(error), [], ""
 
 
 def google_authorization_link(
@@ -1454,7 +1454,8 @@ def build_ui() -> gr.Blocks:
                 send_account,
                 connection_test_account,
                 accounts_status,
-                accounts_table
+                accounts_table,
+                send_connect_link
             ]
         )
 
@@ -1738,7 +1739,8 @@ def build_ui() -> gr.Blocks:
                 send_account,
                 connection_test_account,
                 accounts_status,
-                accounts_table
+                accounts_table,
+                send_connect_link
             ]
         )
 
