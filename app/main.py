@@ -15,7 +15,8 @@ from app.agents.email_graph import build_email_graph
 from app.api.gmail_routes import router as gmail_router
 from app.api.auth_routes import router as auth_router
 from app.services.encryption_service import encrypt_token
-
+from pathlib import Path
+from fastapi.responses import HTMLResponse
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -43,7 +44,24 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+# Legal pages directory
+LEGAL_DIR = Path(__file__).parent / "legal"
 
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy_policy():
+    file_path = LEGAL_DIR / "privacy.html"
+    return HTMLResponse(
+        content=file_path.read_text(encoding="utf-8")
+    )
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def terms_of_service():
+    file_path = LEGAL_DIR / "terms.html"
+    return HTMLResponse(
+        content=file_path.read_text(encoding="utf-8")
+    )
 
 app.include_router(email_router)
 app.include_router(
