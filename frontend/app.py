@@ -784,13 +784,17 @@ def refresh_gmail_accounts(token: str | None):
             if accounts
             else "No Gmail accounts connected yet."
         )
+        account_rows = [
+            [account["id"], account["email_address"]]
+            for account in accounts
+        ]
 
         update = gr.update(
             choices=choices,
             value=None
         )
 
-        return update, update, message, accounts, ""
+        return update, update, message, account_rows, ""
 
     except APIError as error:
 
@@ -1367,7 +1371,10 @@ def build_ui() -> gr.Blocks:
 
                             accounts_status = gr.Markdown()
 
-                            accounts_table = gr.JSON(
+                            accounts_table = gr.Dataframe(
+                                headers=["Account ID", "Email address"],
+                                datatype=["number", "str"],
+                                interactive=False,
                                 label="Connected Gmail accounts"
                             )
 
