@@ -5,27 +5,32 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
 from app.config import APP_NAME
-from app.database import Base, engine
+from app.database import Base, engine, CHECKPOINT_DATABASE_URL
 from app import models
 from app.redis_client import REDIS_URL, check_redis_connection
 from app.api.email_routes import router as email_router
-from langgraph.checkpoint.redis import RedisSaver
+from langgraph.checkpoint.postgres import PostgresSaver
 from app.config import APP_NAME
 from app.agents.email_graph import build_email_graph
 from app.api.gmail_routes import router as gmail_router
 from app.api.auth_routes import router as auth_router
 from app.services.encryption_service import encrypt_token
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
+    # Create application database tables
     Base.metadata.create_all(bind=engine)
 
-    with RedisSaver.from_conn_string(REDIS_URL) as checkpointer:
+    # Initialize PostgreSQL checkpointer
+    with PostgresSaver.from_conn_string(
+        CHECKPOINT_DATABASE_URL
+    ) as checkpointer:
 
-        # Initialize Redis checkpoint indexes
+        # Create LangGraph checkpoint tables
         checkpointer.setup()
 
-        # Compile graph with Redis persistence
+        # Compile graph with PostgreSQL persistence
         app.state.email_graph = build_email_graph(checkpointer)
 
         yield

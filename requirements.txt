@@ -176,7 +176,6 @@ zstandard==0.25.0
 gradio
 groq
 langgraph
-langgraph-checkpoint-redis
 google-api-python-client 
 google-auth 
 google-auth-oauthlib 
@@ -185,3 +184,7 @@ cryptography
 pwdlib[argon2]
 PyJWT
 email-validator
+langgraph-checkpoint-postgres
+psycopg
+psycopg-binary
+psycopg-pool
