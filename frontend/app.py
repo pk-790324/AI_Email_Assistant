@@ -267,7 +267,7 @@ def login_user(email: str, password: str):
             user,
             message,
             gr.update(visible=False),
-            gr.update(visible=True),
+            gr.update(visible=False),
             message,
             gr.update(value="")
         )
@@ -300,6 +300,10 @@ def logout_user():
         gr.update(value=""),
         gr.update(value="")
     )
+
+
+def application_visibility(token: str | None):
+    return gr.update(visible=bool(token))
 
 
 # ============================================================
@@ -1455,6 +1459,37 @@ def build_ui() -> gr.Blocks:
                 login_password
             ]
         ).then(
+            clear_service_view,
+            outputs=[
+                conversation_state,
+                chatbot,
+                chat_message_input,
+                current_draft_state,
+                generation_status,
+                generated_draft_id,
+                draft_selector,
+                draft_table,
+                draft_list_status,
+                edit_recipient,
+                edit_subject,
+                edit_body,
+                edit_tone,
+                draft_status,
+                draft_status_state,
+                draft_action_status,
+                send_account,
+                send_confirmation,
+                send_status,
+                send_connect_link,
+                oauth_link,
+                accounts_status,
+                accounts_table,
+                connection_test_account,
+                connection_status,
+                history_output,
+                history_status
+            ]
+        ).then(
             refresh_gmail_accounts,
             inputs=[token_state],
             outputs=[
@@ -1464,6 +1499,10 @@ def build_ui() -> gr.Blocks:
                 accounts_table,
                 send_connect_link
             ]
+        ).then(
+            application_visibility,
+            inputs=[token_state],
+            outputs=[application]
         )
 
         register_button.click(
